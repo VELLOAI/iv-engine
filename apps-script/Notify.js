@@ -7,7 +7,7 @@
  *
  * Script Properties:
  *   RESEND_API_KEY   re_...            (required to send; without it every send is logged as skipped)
- *   NOTIFY_FROM      Eligo <reports@eligohealth.com>   (domain must be verified in Resend;
+ *   NOTIFY_FROM      Eligo <reports@eligoverify.com>   (domain must be verified in Resend;
  *                    until then Resend only delivers from onboarding@resend.dev to the account owner)
  *   APP_URL          https://velloai-ins-verify.lovable.app
  */
