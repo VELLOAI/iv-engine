@@ -32,6 +32,32 @@ function withRetry_(fn) {
   }
 }
 
+/**
+ * Runs a time-based trigger body under a lock, so Google's transient storage/server errors
+ * (in LockService, PropertiesService, UrlFetch) skip one run instead of failing the trigger.
+ * getLock: function returning a Lock (script or user lock). waitMs: how long to wait for it.
+ */
+function runTrigger_(name, getLock, waitMs, body) {
+  var lock, got = false;
+  try {
+    lock = getLock();
+    got = lock.tryLock(waitMs);
+  } catch (e) {
+    if (isTransient_(e)) { console.warn(name + ': lock service blip, skipping this run: ' + e.message); return; }
+    throw e;
+  }
+  if (!got) { console.log(name + ': previous run still going; skipping.'); return; }
+  try {
+    body();
+  } catch (e) {
+    if (!isTransient_(e)) throw e;
+    console.warn(name + ': temporary Google/network error, will retry next run: ' + e.message);
+  } finally {
+    try { lock.releaseLock(); }
+    catch (e) { if (!isTransient_(e)) throw e; console.warn(name + ': could not release lock (it expires on its own): ' + e.message); }
+  }
+}
+
 var PROPS_CACHE_ = null;
 function cfg_(key, required) {
   if (!PROPS_CACHE_) PROPS_CACHE_ = withRetry_(function () { return PropertiesService.getScriptProperties().getProperties(); });

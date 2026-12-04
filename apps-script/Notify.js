@@ -17,19 +17,15 @@ var ATTENTION_HOURS = [8, 18];                 // clinic-local hours when attent
 var RECAP_LATE_HOURS = 3;                      // still send the recap up to 3h after the set hour (engine hiccups)
 
 function runNotifications() {
-  var lock = LockService.getUserLock();        // processQueue holds the script lock; don't wait on it
-  if (!lock.tryLock(2000)) return;
-  try {
+  // processQueue holds the script lock; use the user lock so the two don't wait on each other.
+  runTrigger_('runNotifications', function () { return LockService.getUserLock(); }, 2000, function () {
     sendRequestedTests_();
     var rows = sbSelect_('notification_settings', 'select=*,practices(name,timezone)');
     rows.forEach(function (s) {
       try { notifyPractice_(s, new Date()); }
       catch (e) { console.error('Notify ' + s.practice_id + ': ' + e.message); }
     });
-  } catch (e) {
-    if (!isTransient_(e)) throw e;
-    console.warn('runNotifications: temporary network error, will retry in 5 minutes: ' + e.message);
-  } finally { lock.releaseLock(); }
+  });
 }
 
 function notifyPractice_(s, now) {
